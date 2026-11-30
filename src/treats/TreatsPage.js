@@ -2,6 +2,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import './fonts.css';
 import styles from './TreatsPage.module.css';
 import LeadForm from './LeadForm';
+import { markVslMounted, noteVslProgress } from './vslStats';
 import ByMe from '../components/ByMe/ByMe';
 import LottieIcon from '../components/lottie/LottieIcon';
 import { openWhatsApp } from './leadApi';
@@ -204,7 +205,16 @@ const VslPlayer = () => {
       }
       if (info.playerState === 0) setEnded(true);
       if (typeof info.muted === 'boolean') setMuted(info.muted);
+      // watch-time for the lead: the player streams currentTime / duration while it plays
+      noteVslProgress({
+        currentTime: info.currentTime,
+        duration: info.duration,
+        playing: info.playerState === 1,
+        muted: info.muted,
+        ended: info.playerState === 0,
+      });
     };
+    markVslMounted();
     window.addEventListener('message', onMessage);
     return () => window.removeEventListener('message', onMessage);
   }, []);

@@ -2,6 +2,8 @@
 // 1. The standard email server (same one every landing page uses) - sends the lead to Shiran's inbox.
 // 2. A Make webhook - pushes the same lead (plus the optional photo) straight into her Monday leads board.
 
+import { describeVsl } from './vslStats';
+
 export const SERVER_URL = 'https://dynamic-server-dfc88e1f1c54.herokuapp.com/leads/newLead';
 export const RECEIVER_EMAIL = 'Shalomshiran444@gmail.com';
 export const MAKE_WEBHOOK_URL = 'https://hook.eu1.make.com/8n43befds5arbpu82qgfk2dx7mkb785f';
@@ -86,13 +88,17 @@ export const compressImage = (file, maxSide = 1400, quality = 0.82) =>
 export const sendLead = async ({ fullName, phone, clinic, bother, image }) => {
   const phoneIntl = toInternational(phone);
   const campaign = getCampaignLabel();
+  const { vsl, vslSeconds } = describeVsl(); // empty on the page without a VSL
 
   const reason = [
     `מוכנה להגיע לקליניקה בלוד: ${clinic}`,
     `מה הכי מפריע לה בשפתיים: ${bother || '-'}`,
     image ? `צירפה תמונת שפתיים (נמצאת בלוח הלידים ב-Monday)` : 'לא צירפה תמונה',
+    vsl ? `צפייה בסרטון: ${vsl}` : '',
     `מקור: ${campaign}`,
-  ].join('\n');
+  ]
+    .filter(Boolean)
+    .join('\n');
 
   const emailRequest = fetch(SERVER_URL, {
     method: 'POST',
@@ -114,6 +120,8 @@ export const sendLead = async ({ fullName, phone, clinic, bother, image }) => {
   fd.append('bother', bother || '');
   fd.append('campaign', campaign);
   fd.append('page', window.location.href);
+  fd.append('vsl', vsl);
+  fd.append('vsl_seconds', vslSeconds === '' ? '' : String(vslSeconds));
   if (image) fd.append('image', image, image.name);
 
   const makeRequest = fetch(MAKE_WEBHOOK_URL, { method: 'POST', body: fd }).then((r) => r.ok);
