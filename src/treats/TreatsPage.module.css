@@ -158,6 +158,110 @@
   }
 }
 
+/* ---------- hero video (/treats-vsl) ---------- */
+.vsl {
+  width: min(720px, 92%);
+  margin: clamp(4px, 1vh, 8px) auto 0;
+}
+
+.vslFrame {
+  position: relative;
+  aspect-ratio: 16 / 9;
+  border-radius: 18px;
+  overflow: hidden;
+  background: #1a1313;
+  box-shadow: 0 22px 48px rgba(60, 30, 35, 0.2);
+  isolation: isolate;
+}
+
+.vslVideo {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  display: block;
+  z-index: 1;
+}
+
+/* Sits over the player but lets every tap through to it. */
+.vslCover {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  transition: opacity 0.4s ease;
+}
+
+.vslCoverOut {
+  opacity: 0;
+}
+
+.vslPoster {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.vslSound {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  z-index: 3;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 10px;
+  border: none;
+  background: none;
+  padding: 0;
+  cursor: pointer;
+  font-family: 'Discovery', 'Assistant', sans-serif;
+  font-weight: 900;
+  color: #fff;
+  text-shadow: 0 2px 12px rgba(0, 0, 0, 0.55);
+}
+
+.vslSoundIcon {
+  width: 72px;
+  height: 72px;
+  border-radius: 50%;
+  background: rgba(255, 255, 255, 0.94);
+  color: var(--accent);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 0 14px 32px rgba(0, 0, 0, 0.3);
+  animation: vslPulse 2.4s ease-in-out infinite;
+}
+
+.vslSoundText {
+  font-size: 1.15rem;
+  line-height: 1;
+}
+
+@keyframes vslPulse {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.08);
+  }
+}
+
+.vslNote {
+  font-family: 'AssistantR', sans-serif;
+  font-weight: 300;
+  font-size: clamp(0.92rem, 2vw, 1.05rem);
+  color: var(--ink-soft);
+  text-align: center;
+  margin: 10px 0 0;
+}
+
 /* ---------- ribbon ---------- */
 .ribbon {
   width: 100%;
@@ -604,7 +708,8 @@
   .floatPulse,
   .stickyBtn::before,
   .stickyBtn,
-  .floatWa {
+  .floatWa,
+  .vslSoundIcon {
     animation: none;
   }
 }

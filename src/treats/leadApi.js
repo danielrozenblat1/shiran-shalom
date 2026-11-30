@@ -39,7 +39,8 @@ export const getCampaignLabel = () => {
     const parts = ['utm_campaign', 'utm_content', 'utm_source', 'utm_medium']
       .map((k) => p.get(k))
       .filter(Boolean);
-    const base = 'דף נחיתה - פיגמנט שפתיים (/treats)';
+    // The path tells the two page variants apart in Monday: (/treats) vs (/treats-vsl).
+    const base = `דף נחיתה - פיגמנט שפתיים (${window.location.pathname.replace(/\/$/, '') || '/treats'})`;
     return parts.length ? `${base} | ${parts.join(' | ')}` : base;
   } catch (e) {
     return 'דף נחיתה - פיגמנט שפתיים (/treats)';

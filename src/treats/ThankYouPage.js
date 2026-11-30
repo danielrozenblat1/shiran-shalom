@@ -56,7 +56,7 @@ const ThankYouPage = () => {
           <LottieIcon loadIcon={loadChatIcon} size="26px" colorize="#ffffff" once />
           שירן בוואטסאפ
         </button>
-        <Link to="/treats" className={styles.back}>
+        <Link to={(location.state && location.state.from) || '/treats'} className={styles.back}>
           חזרה לדף
         </Link>
       </div>

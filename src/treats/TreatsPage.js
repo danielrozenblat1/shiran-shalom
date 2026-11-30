@@ -56,6 +56,10 @@ const reels = [
 
 const testimonials = [review02, review08, review04, review01, review07, review05, review03, review06];
 
+// The VSL on /treats-vsl (YouTube, 16:9). Only the id changes when Shiran uploads a new cut.
+const VSL_ID = '-9OCCnnqz4k';
+const VSL_POSTER = `https://i.ytimg.com/vi/${VSL_ID}/sddefault.jpg`;
+
 // ---- helpers -------------------------------------------------------------
 const useReveal = () => {
   const ref = useRef(null);
@@ -164,6 +168,126 @@ const ReelEmbed = ({ id, poster, label }) => {
   );
 };
 
+// Hero video for the VSL variant.
+// - Starts the moment the page opens. Browsers allow that only muted, so it autoplays muted
+//   and a single tap on the sound button unmutes it (through the player API).
+// - The poster paints first (it is the LCP element) and sits over the player until the
+//   player reports that it is playing; it never takes pointer events.
+// - Only the sound button is tappable in the overlay; everything else goes to the player.
+const VSL_ORIGIN = 'https://www.youtube-nocookie.com';
+
+const VslPlayer = () => {
+  const [playing, setPlaying] = useState(false);
+  const [muted, setMuted] = useState(true);
+  const [ended, setEnded] = useState(false);
+  const frameRef = useRef(null);
+
+  const send = (func, args = []) => {
+    const w = frameRef.current && frameRef.current.contentWindow;
+    if (w) w.postMessage(JSON.stringify({ event: 'command', func, args }), VSL_ORIGIN);
+  };
+
+  useEffect(() => {
+    const onMessage = (e) => {
+      if (e.origin !== VSL_ORIGIN) return;
+      let data = e.data;
+      try {
+        if (typeof data === 'string') data = JSON.parse(data);
+      } catch (err) {
+        return;
+      }
+      const info = data && data.info;
+      if (!info) return;
+      if (info.playerState === 1 || info.playerState === 3) {
+        setPlaying(true);
+        setEnded(false);
+      }
+      if (info.playerState === 0) setEnded(true);
+      if (typeof info.muted === 'boolean') setMuted(info.muted);
+    };
+    window.addEventListener('message', onMessage);
+    return () => window.removeEventListener('message', onMessage);
+  }, []);
+
+  // Asks the player to stream its state (playing / muted) to this window.
+  const onFrameLoad = () => {
+    const w = frameRef.current && frameRef.current.contentWindow;
+    if (!w) return;
+    w.postMessage(JSON.stringify({ event: 'listening', id: 'vsl', channel: 'widget' }), VSL_ORIGIN);
+  };
+
+  const onSound = () => {
+    send('unMute');
+    send('setVolume', [100]);
+    send('playVideo');
+    setMuted(false);
+  };
+
+  const onReplay = () => {
+    send('seekTo', [0, true]);
+    send('playVideo');
+    setEnded(false);
+  };
+
+  const src =
+    `${VSL_ORIGIN}/embed/${VSL_ID}` +
+    '?autoplay=1&mute=1&playsinline=1&enablejsapi=1&rel=0&color=white&hl=he&iv_load_policy=3';
+
+  return (
+    <div className={styles.vsl}>
+      <div className={styles.vslFrame}>
+        <iframe
+          ref={frameRef}
+          className={styles.vslVideo}
+          src={src}
+          title="שירן שלום על טיפול פיגמנט שפתיים"
+          allow="autoplay; accelerometer; encrypted-media; gyroscope; picture-in-picture; fullscreen"
+          allowFullScreen
+          onLoad={onFrameLoad}
+        />
+
+        {/* poster: shown until the player reports playback */}
+        <div className={`${styles.vslCover} ${playing ? styles.vslCoverOut : ''}`} aria-hidden={playing}>
+          <img
+            src={VSL_POSTER}
+            alt="שירן שלום מסבירה על טיפול פיגמנט שפתיים"
+            className={styles.vslPoster}
+            width="640"
+            height="480"
+            fetchpriority="high"
+            decoding="async"
+            draggable="false"
+          />
+        </div>
+
+        {/* sound: one tap, then it is gone */}
+        {muted && !ended && (
+          <button type="button" className={styles.vslSound} onClick={onSound}>
+            <span className={styles.vslSoundIcon} aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
+                <path d="M4 9v6h4l5 4V5L8 9H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4zM14 3.2v2.1a7 7 0 0 1 0 13.4v2.1a9 9 0 0 0 0-17.6z" />
+              </svg>
+            </span>
+            <span className={styles.vslSoundText}>הקישי לסאונד</span>
+          </button>
+        )}
+
+        {ended && (
+          <button type="button" className={styles.vslSound} onClick={onReplay}>
+            <span className={styles.vslSoundIcon} aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor">
+                <path d="M12 5V2L7 6l5 4V7a5 5 0 1 1-5 5H5a7 7 0 1 0 7-7z" />
+              </svg>
+            </span>
+            <span className={styles.vslSoundText}>לצפייה שוב</span>
+          </button>
+        )}
+      </div>
+      <p className={styles.vslNote}>שירן מסבירה איך הטיפול עובד, פחות מ-3 דקות</p>
+    </div>
+  );
+};
+
 // Scrolls to the lead form closest below the viewport (or the last one when at the bottom).
 const scrollToNearestForm = () => {
   const forms = Array.from(document.querySelectorAll('[data-lead-form]'));
@@ -175,7 +299,9 @@ const scrollToNearestForm = () => {
 };
 
 // ---- page ----------------------------------------------------------------
-const TreatsPage = () => {
+// `variant`: 'ribbon' (default, /treats) shows the results strip under the hero copy;
+// 'vsl' (/treats-vsl) shows Shiran's video there instead. Everything else is identical.
+const TreatsPage = ({ variant = 'ribbon' }) => {
   const [gridRef, gridShown] = useReveal();
   const [barShown, setBarShown] = useState(false);
   const [formVisible, setFormVisible] = useState(false);
@@ -253,9 +379,15 @@ const TreatsPage = () => {
         <p className={styles.heroText}>טיפול פיגמנט שפתיים מותאם אישית אלייך, בכל השיטות הכי מתקדמות שיש</p>
       </section>
 
-      <div className={styles.heroRibbon}>
-        <Ribbon images={resultImages} duration={55} label="תוצאת פיגמנט שפתיים אצל שירן שלום" />
-      </div>
+      {variant === 'vsl' ? (
+        <div className={styles.heroRibbon}>
+          <VslPlayer />
+        </div>
+      ) : (
+        <div className={styles.heroRibbon}>
+          <Ribbon images={resultImages} duration={55} label="תוצאת פיגמנט שפתיים אצל שירן שלום" />
+        </div>
+      )}
 
       <LeadForm />
 

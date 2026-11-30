@@ -59,6 +59,7 @@ function App() {
         <Routes>
           <Route path="/" element={<Home />} />
           <Route path="/treats" element={<TreatsPage />} />
+          <Route path="/treats-vsl" element={<TreatsPage variant="vsl" />} />
           <Route path="/thanks" element={<ThankYouPage />} />
           <Route path="/תודה" element={<ThankYouPage />} />
           <Route path="*" element={<Home />} />

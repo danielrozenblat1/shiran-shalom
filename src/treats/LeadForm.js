@@ -1,5 +1,5 @@
 import React, { useRef, useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import styles from './LeadForm.module.css';
 import PrivacyPolicy from '../components/privacy/Privacy';
 import LottieIcon from '../components/lottie/LottieIcon';
@@ -26,6 +26,7 @@ const LeadForm = ({ title = 'רוצה שפתיים שנראות מושלם כל 
   const fileRef = useRef(null);
   const submitting = useRef(false); // synchronous guard - state updates alone can let a double-click through
   const navigate = useNavigate();
+  const { pathname } = useLocation();
 
   const onChange = (e) => {
     const { name, value } = e.target;
@@ -72,7 +73,7 @@ const LeadForm = ({ title = 'רוצה שפתיים שנראות מושלם כל 
     if (ok) {
       // The lead was sent once; the thank-you page reports it to Meta exactly once.
       const leadId = issueLeadTicket();
-      navigate(THANKS_PATH, { state: { leadId } });
+      navigate(THANKS_PATH, { state: { leadId, from: pathname } });
       return;
     }
     submitting.current = false;

@@ -30,12 +30,20 @@
       }
     </style>
 
-    <!-- /treats and /thanks: fetch the Discovery fonts and the logo right away, instead of
+    <!-- /treats, /treats-vsl and /thanks: fetch the Discovery fonts and the logo right away, instead of
          waiting for the JS bundle -> route chunk -> CSS chain to discover them. -->
     <script>
       (function () {
         var p = location.pathname;
-        if (!/^\/(treats|thanks|%D7%AA%D7%95%D7%93%D7%94)\/?$/.test(p)) return;
+        if (!/^\/(treats|treats-vsl|thanks|%D7%AA%D7%95%D7%93%D7%94)\/?$/.test(p)) return;
+        if (/^\/treats-vsl\/?$/.test(p)) {
+          // The hero video: poster from i.ytimg.com, player from youtube-nocookie.com.
+          ['https://i.ytimg.com', 'https://www.youtube-nocookie.com'].forEach(function (h) {
+            var c = document.createElement('link');
+            c.rel = 'preconnect'; c.href = h; c.crossOrigin = 'anonymous';
+            document.head.appendChild(c);
+          });
+        }
         [
           ['/fonts/Discovery_Fs-Black.woff2', 'font', 'font/woff2'],
           ['/fonts/Discovery_Fs-Thin.woff2', 'font', 'font/woff2'],
